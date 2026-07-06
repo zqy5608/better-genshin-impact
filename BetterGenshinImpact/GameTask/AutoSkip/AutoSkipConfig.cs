@@ -26,6 +26,12 @@ public partial class AutoSkipConfig : ObservableObject
     [ObservableProperty]
     private bool _quicklySkipConversationsEnabled = true;
 
+    /// <summary>
+    /// 使用虚拟手柄执行前台交互键操作
+    /// </summary>
+    [ObservableProperty]
+    private bool _useGamepadInput = false;
+
     // public int ChatOptionTextWidth { get; set; } = 280;
     //
     // public int ExpeditionOptionTextWidth { get; set; } = 130;

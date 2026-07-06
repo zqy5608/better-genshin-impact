@@ -10,6 +10,8 @@ public class Simulation
 {
     public static InputSimulator SendInput { get; } = new();
 
+    public static VirtualGamepadSimulator Gamepad { get; } = new();
+
     public static MouseEventSimulator MouseEvent { get; } = new();
 
     public static PostMessageSimulator PostMessage(IntPtr hWnd)
@@ -31,6 +33,7 @@ public class Simulation
 		SendInput.Mouse.LeftButtonUp();
         SendInput.Mouse.RightButtonUp();
         SendInput.Mouse.MiddleButtonUp();
+        Gamepad.ReleaseAll();
     }
 
     public static bool IsKeyDown(User32.VK key)

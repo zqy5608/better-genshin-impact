@@ -272,7 +272,7 @@ public partial class AutoSkipTrigger : ITaskTrigger
                 }
                 if (IsUseInteractionKey)
                 {
-                    _postMessageSimulator? .SimulateActionBackground(GIActions.PickUpOrInteract); // 注意这里不是交互键 NOTE By Ayu0K: 这里确实是交互键
+                    PressInteraction();
                 }
                 else
                 {
@@ -536,10 +536,9 @@ public partial class AutoSkipTrigger : ITaskTrigger
                 return true;
             }
 
-            var fKey = AutoPickAssets.Instance.PickVk;
             if (_config.IsClickFirstChatOption())
             {
-                _postMessageSimulator?.KeyPressBackground(fKey);
+                PressInteraction();
             }
             else if (_config.IsClickRandomChatOption())
             {
@@ -548,18 +547,18 @@ public partial class AutoSkipTrigger : ITaskTrigger
                 var r = random.Next(0, 5);
                 for (var j = 0; j < r; j++)
                 {
-                    _postMessageSimulator?.KeyPressBackground(User32.VK.VK_S);
+                    PressMoveBackward();
                     Thread.Sleep(100);
                 }
 
                 Thread.Sleep(50);
-                _postMessageSimulator?.KeyPressBackground(fKey);
+                PressInteraction();
             }
             else
             {
-                _postMessageSimulator?.KeyPressBackground(User32.VK.VK_W);
+                PressMoveForward();
                 Thread.Sleep(100);
-                _postMessageSimulator?.KeyPressBackground(fKey);
+                PressInteraction();
             }
             
             AutoSkipLog("交互键点击(后台)");
@@ -799,12 +798,54 @@ public partial class AutoSkipTrigger : ITaskTrigger
             using var pickRa = region.Find(AutoPickAssets.Instance.ChatPickRo);
             if (pickRa.IsExist())
             {
-                _postMessageSimulator?.KeyPressBackground(AutoPickAssets.Instance.PickVk);
+                PressInteraction();
                 AutoSkipLog("无气泡图标，但存在交互键，直接按下交互键");
             }
         }
 
         return false;
+    }
+
+    private void PressInteraction()
+    {
+        if (UseBackgroundOperation)
+        {
+            _postMessageSimulator?.SimulateActionBackground(GIActions.PickUpOrInteract);
+            return;
+        }
+
+        if (_config.UseGamepadInput && Simulation.Gamepad.TrySimulateAction(GIActions.PickUpOrInteract))
+        {
+            return;
+        }
+
+        Simulation.SendInput.SimulateAction(GIActions.PickUpOrInteract);
+    }
+
+    private void PressMoveForward()
+    {
+        PressMove(GIActions.MoveForward, User32.VK.VK_W);
+    }
+
+    private void PressMoveBackward()
+    {
+        PressMove(GIActions.MoveBackward, User32.VK.VK_S);
+    }
+
+    private void PressMove(GIActions action, User32.VK backgroundKey)
+    {
+        if (UseBackgroundOperation)
+        {
+            _postMessageSimulator?.KeyPressBackground(backgroundKey);
+            return;
+        }
+
+        if (_config.UseGamepadInput && Simulation.Gamepad.TrySimulateAction(action))
+        {
+            return;
+        }
+
+        Simulation.SendInput.SimulateAction(action);
     }
 
     private bool ClickOcrRegion(Region region, string optionType = "")

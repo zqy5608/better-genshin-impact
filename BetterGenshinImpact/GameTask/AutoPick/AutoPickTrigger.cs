@@ -4,6 +4,7 @@ using BetterGenshinImpact.Core.Recognition.OCR;
 using BetterGenshinImpact.Core.Recognition.ONNX.SVTR;
 using BetterGenshinImpact.Core.Script.Dependence.Model.TimerConfig;
 using BetterGenshinImpact.Core.Simulator;
+using BetterGenshinImpact.Core.Simulator.Extensions;
 using BetterGenshinImpact.GameTask.AutoPick.Assets;
 using BetterGenshinImpact.Helpers;
 using BetterGenshinImpact.Service;
@@ -188,7 +189,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         if (_externalConfig is { ForceInteraction: true })
         {
             LogPick(content, "直接拾取");
-            Simulation.SendInput.Keyboard.KeyPress(AutoPickAssets.Instance.PickVk);
+            PressPickUp();
             return;
         }
 
@@ -235,7 +236,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         if (!config.WhiteListEnabled && !config.BlackListEnabled && !isExcludeIcon)
         {
             // 没有黑白名单直接拾取
-            Simulation.SendInput.Keyboard.KeyPress(AutoPickAssets.Instance.PickVk);
+            PressPickUp();
             LogPick(content, "黑名单未启用，直接拾取");
         }
 
@@ -333,7 +334,7 @@ public partial class AutoPickTrigger : ITaskTrigger
             if (config.WhiteListEnabled && _whiteList.Contains(text))
             {
                 LogPick(content, text);
-                Simulation.SendInput.Keyboard.KeyPress(AutoPickAssets.Instance.PickVk);
+                PressPickUp();
                 return;
             }
 
@@ -364,10 +365,21 @@ public partial class AutoPickTrigger : ITaskTrigger
             speedTimer.Record("黑名单判断");
 
             LogPick(content, text);
-            Simulation.SendInput.Keyboard.KeyPress(AutoPickAssets.Instance.PickVk);
+            PressPickUp();
         }
 
         speedTimer.DebugPrint();
+    }
+
+    private static void PressPickUp()
+    {
+        if (TaskContext.Instance().Config.AutoPickConfig.UseGamepadInput
+            && Simulation.Gamepad.TrySimulateAction(GIActions.PickUpOrInteract))
+        {
+            return;
+        }
+
+        Simulation.SendInput.SimulateAction(GIActions.PickUpOrInteract);
     }
 
     private bool DoNotPick(string text)
