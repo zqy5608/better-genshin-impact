@@ -49,11 +49,6 @@ namespace BetterGenshinImpact.GameTask.AutoPick
         /// </summary>
         [ObservableProperty] private string _pickKey = "F";
 
-        /// <summary>
-        /// 使用虚拟手柄执行拾取/交互
-        /// </summary>
-        [ObservableProperty] private bool _useGamepadInput = false;
-    
         // 黑名单启用状态
         [ObservableProperty]
         private bool _blackListEnabled = true;

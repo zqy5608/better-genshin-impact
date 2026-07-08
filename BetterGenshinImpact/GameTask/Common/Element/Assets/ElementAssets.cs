@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using BetterGenshinImpact.Core.Recognition;
 using BetterGenshinImpact.GameTask.Model;
 using BetterGenshinImpact.Helpers.Extensions;
@@ -30,6 +31,18 @@ public class ElementAssets : BaseAssets<ElementAssets>
 
     public RecognitionObject SpaceKey;
     public RecognitionObject XKey;
+    public RecognitionObject GamepadAKey;
+    public RecognitionObject GamepadBKey;
+    public RecognitionObject GamepadXKey;
+    public RecognitionObject GamepadYKey;
+    public RecognitionObject GamepadLKey;
+    public RecognitionObject GamepadRKey;
+    public RecognitionObject GamepadLbKey;
+    public RecognitionObject GamepadRbKey;
+    public RecognitionObject GamepadLtKey;
+    public RecognitionObject GamepadRtKey;
+    public RecognitionObject GamepadRsKey;
+    public RecognitionObject GamepadDPadKey;
 
     public RecognitionObject FriendChat;
     public RecognitionObject ChatBackButtonRo;
@@ -264,6 +277,18 @@ public class ElementAssets : BaseAssets<ElementAssets>
             RegionOfInterest = new Rect(CaptureRect.Width - (int)(350 * AssetScale), CaptureRect.Height - (int)(70 * AssetScale), (int)(200 * AssetScale), (int)(70 * AssetScale)),
             DrawOnWindow = false
         }.InitTemplate();
+        GamepadAKey = LoadGamepadKey(systemInfo, "GamepadAKey", "gamepad_a.png");
+        GamepadBKey = LoadGamepadKey(systemInfo, "GamepadBKey", "gamepad_b.png");
+        GamepadXKey = LoadGamepadKey(systemInfo, "GamepadXKey", "gamepad_x.png");
+        GamepadYKey = LoadGamepadKey(systemInfo, "GamepadYKey", "gamepad_y.png");
+        GamepadLKey = LoadGamepadKey(systemInfo, "GamepadLKey", "gamepad_l.png");
+        GamepadRKey = LoadGamepadKey(systemInfo, "GamepadRKey", "gamepad_r.png");
+        GamepadLbKey = LoadGamepadKey(systemInfo, "GamepadLbKey", "gamepad_lb.png");
+        GamepadRbKey = LoadGamepadKey(systemInfo, "GamepadRbKey", "gamepad_rb.png");
+        GamepadLtKey = LoadGamepadKey(systemInfo, "GamepadLtKey", "gamepad_lt.png");
+        GamepadRtKey = LoadGamepadKey(systemInfo, "GamepadRtKey", "gamepad_rt.png");
+        GamepadRsKey = LoadGamepadKey(systemInfo, "GamepadRsKey", "gamepad_rs.png");
+        GamepadDPadKey = LoadGamepadKey(systemInfo, "GamepadDPadKey", "gamepad_dpad.png");
 
         // 左下角的好友聊天icon
         FriendChat = new RecognitionObject
@@ -791,6 +816,19 @@ public class ElementAssets : BaseAssets<ElementAssets>
             UseBinaryMatch = true,
             BinaryThreshold = 200,
             // DrawOnWindow = true
+        }.InitTemplate();
+    }
+
+    private static RecognitionObject LoadGamepadKey(ISystemInfo systemInfo, string name, string fileName)
+    {
+        return new RecognitionObject
+        {
+            Name = name,
+            RecognitionType = RecognitionTypes.TemplateMatch,
+            TemplateImageMat = GameTaskManager.LoadAssetImage(@"Common\Element", fileName, systemInfo),
+            UseMask = true,
+            MaskColor = Color.FromArgb(0, 255, 0),
+            DrawOnWindow = false
         }.InitTemplate();
     }
 }

@@ -20,6 +20,7 @@ using BetterGenshinImpact.Core.Recognition.OCR.Paddle;
 using BetterGenshinImpact.Core.Script;
 using BetterGenshinImpact.GameTask;
 using BetterGenshinImpact.GameTask.AutoTrackPath;
+using BetterGenshinImpact.GameTask.Common;
 using BetterGenshinImpact.GameTask.Common.Element.Assets;
 using BetterGenshinImpact.GameTask.LogParse;
 using BetterGenshinImpact.Helpers;
@@ -86,6 +87,7 @@ public partial class CommonSettingsPageViewModel : ViewModel
     public ObservableCollection<string> Areas { get; } = new();
 
     public ObservableCollection<string> MapPathingTypes { get; } = ["SIFT", "TemplateMatch"];
+    [ObservableProperty] private string[] _inputOperationModeNames = [InputOperationModes.KeyboardMouse, InputOperationModes.VirtualGamepad];
 
     [ObservableProperty] private FrozenDictionary<string, string> _languageDict =
         new[] { "zh-Hans", "zh-Hant", "en", "ja" }

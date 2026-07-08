@@ -1,4 +1,6 @@
 using BetterGenshinImpact.Core.Simulator.Extensions;
+using BetterGenshinImpact.Core.Config;
+using BetterGenshinImpact.GameTask;
 using Microsoft.Extensions.Logging;
 using Nefarius.ViGEm.Client;
 using Nefarius.ViGEm.Client.Targets;
@@ -10,7 +12,7 @@ namespace BetterGenshinImpact.Core.Simulator;
 
 public sealed class VirtualGamepadSimulator : IDisposable
 {
-    private const int PressMilliseconds = 60;
+    private const int PressMilliseconds = 160;
     private readonly object _lock = new();
     private readonly ILogger<VirtualGamepadSimulator> _logger = App.GetLogger<VirtualGamepadSimulator>();
     private ViGEmClient? _client;
@@ -19,25 +21,30 @@ public sealed class VirtualGamepadSimulator : IDisposable
 
     public bool TrySimulateAction(GIActions action, KeyType type = KeyType.KeyPress)
     {
+        var gamepadKey = TaskContext.Instance().Config.KeyBindingsConfig.GetGamepadActionBinding(action);
+        if (gamepadKey == GamepadKeyId.None)
+        {
+            return false;
+        }
+
         if (!EnsureConnected())
         {
             return false;
         }
 
-        switch (action)
+        SimulateGamepadKey(gamepadKey, type);
+        return true;
+    }
+
+    public bool TrySimulateKey(GamepadKeyId gamepadKey, KeyType type = KeyType.KeyPress)
+    {
+        if (gamepadKey == GamepadKeyId.None || !EnsureConnected())
         {
-            case GIActions.PickUpOrInteract:
-                SimulateButton(Xbox360Button.X, type);
-                return true;
-            case GIActions.MoveForward:
-                SimulateAxis(Xbox360Axis.LeftThumbY, short.MaxValue, type);
-                return true;
-            case GIActions.MoveBackward:
-                SimulateAxis(Xbox360Axis.LeftThumbY, short.MinValue, type);
-                return true;
-            default:
-                return false;
+            return false;
         }
+
+        SimulateGamepadKey(gamepadKey, type);
+        return true;
     }
 
     public void ReleaseAll()
@@ -117,6 +124,85 @@ public sealed class VirtualGamepadSimulator : IDisposable
         }
     }
 
+    private void SimulateGamepadKey(GamepadKeyId gamepadKey, KeyType type)
+    {
+        switch (gamepadKey)
+        {
+            case GamepadKeyId.A:
+                SimulateButton(Xbox360Button.A, type);
+                break;
+            case GamepadKeyId.B:
+                SimulateButton(Xbox360Button.B, type);
+                break;
+            case GamepadKeyId.X:
+                SimulateButton(Xbox360Button.X, type);
+                break;
+            case GamepadKeyId.Y:
+                SimulateButton(Xbox360Button.Y, type);
+                break;
+            case GamepadKeyId.LeftShoulder:
+                SimulateButton(Xbox360Button.LeftShoulder, type);
+                break;
+            case GamepadKeyId.RightShoulder:
+                SimulateButton(Xbox360Button.RightShoulder, type);
+                break;
+            case GamepadKeyId.LeftTrigger:
+                SimulateSlider(Xbox360Slider.LeftTrigger, type);
+                break;
+            case GamepadKeyId.RightTrigger:
+                SimulateSlider(Xbox360Slider.RightTrigger, type);
+                break;
+            case GamepadKeyId.Back:
+                SimulateButton(Xbox360Button.Back, type);
+                break;
+            case GamepadKeyId.Start:
+                SimulateButton(Xbox360Button.Start, type);
+                break;
+            case GamepadKeyId.LeftThumb:
+                SimulateButton(Xbox360Button.LeftThumb, type);
+                break;
+            case GamepadKeyId.RightThumb:
+                SimulateButton(Xbox360Button.RightThumb, type);
+                break;
+            case GamepadKeyId.DPadUp:
+                SimulateButton(Xbox360Button.Up, type);
+                break;
+            case GamepadKeyId.DPadDown:
+                SimulateButton(Xbox360Button.Down, type);
+                break;
+            case GamepadKeyId.DPadLeft:
+                SimulateButton(Xbox360Button.Left, type);
+                break;
+            case GamepadKeyId.DPadRight:
+                SimulateButton(Xbox360Button.Right, type);
+                break;
+            case GamepadKeyId.LeftStickUp:
+                SimulateAxis(Xbox360Axis.LeftThumbY, short.MaxValue, type);
+                break;
+            case GamepadKeyId.LeftStickDown:
+                SimulateAxis(Xbox360Axis.LeftThumbY, short.MinValue, type);
+                break;
+            case GamepadKeyId.LeftStickLeft:
+                SimulateAxis(Xbox360Axis.LeftThumbX, short.MinValue, type);
+                break;
+            case GamepadKeyId.LeftStickRight:
+                SimulateAxis(Xbox360Axis.LeftThumbX, short.MaxValue, type);
+                break;
+            case GamepadKeyId.RightStickUp:
+                SimulateAxis(Xbox360Axis.RightThumbY, short.MaxValue, type);
+                break;
+            case GamepadKeyId.RightStickDown:
+                SimulateAxis(Xbox360Axis.RightThumbY, short.MinValue, type);
+                break;
+            case GamepadKeyId.RightStickLeft:
+                SimulateAxis(Xbox360Axis.RightThumbX, short.MinValue, type);
+                break;
+            case GamepadKeyId.RightStickRight:
+                SimulateAxis(Xbox360Axis.RightThumbX, short.MaxValue, type);
+                break;
+        }
+    }
+
     private void SimulateAxis(Xbox360Axis axis, short value, KeyType type)
     {
         switch (type)
@@ -140,11 +226,35 @@ public sealed class VirtualGamepadSimulator : IDisposable
         }
     }
 
+    private void SimulateSlider(Xbox360Slider slider, KeyType type)
+    {
+        switch (type)
+        {
+            case KeyType.KeyDown:
+                SetSlider(slider, byte.MaxValue);
+                break;
+            case KeyType.KeyUp:
+                SetSlider(slider, 0);
+                break;
+            case KeyType.Hold:
+                SetSlider(slider, byte.MaxValue);
+                Thread.Sleep(1000);
+                SetSlider(slider, 0);
+                break;
+            default:
+                SetSlider(slider, byte.MaxValue);
+                Thread.Sleep(PressMilliseconds);
+                SetSlider(slider, 0);
+                break;
+        }
+    }
+
     private void SetButton(Xbox360Button button, bool pressed)
     {
         lock (_lock)
         {
             _controller?.SetButtonState(button, pressed);
+            _controller?.SubmitReport();
         }
     }
 
@@ -153,6 +263,16 @@ public sealed class VirtualGamepadSimulator : IDisposable
         lock (_lock)
         {
             _controller?.SetAxisValue(axis, value);
+            _controller?.SubmitReport();
+        }
+    }
+
+    private void SetSlider(Xbox360Slider slider, byte value)
+    {
+        lock (_lock)
+        {
+            _controller?.SetSliderValue(slider, value);
+            _controller?.SubmitReport();
         }
     }
 

@@ -1,4 +1,5 @@
 using BetterGenshinImpact.Helpers;
+using BetterGenshinImpact.GameTask.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
@@ -49,6 +50,12 @@ public partial class CommonConfig : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _exitToTray;
+
+    /// <summary>
+    /// 自动化输入操作方式
+    /// </summary>
+    [ObservableProperty]
+    private string _inputOperationMode = InputOperationModes.KeyboardMouse;
 
     /// <summary>
     /// 当前主题类型（新版主题）

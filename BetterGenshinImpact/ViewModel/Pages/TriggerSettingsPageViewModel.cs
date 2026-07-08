@@ -16,7 +16,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using BetterGenshinImpact.GameTask;
-using BetterGenshinImpact.GameTask.Common;
 using BetterGenshinImpact.GameTask.SkillCd;
 using Microsoft.Extensions.Logging;
 using Wpf.Ui;

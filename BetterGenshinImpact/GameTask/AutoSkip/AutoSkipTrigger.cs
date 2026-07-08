@@ -270,14 +270,7 @@ public partial class AutoSkipTrigger : ITaskTrigger
                     // 在触发点击动作之前延迟时间
                     Thread.Sleep(_config.BeforeClickConfirmDelay);
                 }
-                if (IsUseInteractionKey)
-                {
-                    PressInteraction();
-                }
-                else
-                {
-                    _postMessageSimulator?.KeyPressBackground(User32.VK.VK_SPACE);
-                }
+                AutoSkipLog($"确认键点击({PressDialogueConfirm()})");
             }
 
             // 对话选项选择
@@ -538,7 +531,7 @@ public partial class AutoSkipTrigger : ITaskTrigger
 
             if (_config.IsClickFirstChatOption())
             {
-                PressInteraction();
+                AutoSkipLog($"交互键点击({PressInteraction()})");
             }
             else if (_config.IsClickRandomChatOption())
             {
@@ -552,16 +545,14 @@ public partial class AutoSkipTrigger : ITaskTrigger
                 }
 
                 Thread.Sleep(50);
-                PressInteraction();
+                AutoSkipLog($"交互键点击({PressInteraction()})");
             }
             else
             {
                 PressMoveForward();
                 Thread.Sleep(100);
-                PressInteraction();
+                AutoSkipLog($"交互键点击({PressInteraction()})");
             }
-            
-            AutoSkipLog("交互键点击(后台)");
 
             return true;
         }
@@ -798,28 +789,47 @@ public partial class AutoSkipTrigger : ITaskTrigger
             using var pickRa = region.Find(AutoPickAssets.Instance.ChatPickRo);
             if (pickRa.IsExist())
             {
-                PressInteraction();
-                AutoSkipLog("无气泡图标，但存在交互键，直接按下交互键");
+                AutoSkipLog($"无气泡图标，但存在交互键，直接按下交互键({PressInteraction()})");
             }
         }
 
         return false;
     }
 
-    private void PressInteraction()
+    private string PressInteraction()
     {
         if (UseBackgroundOperation)
         {
             _postMessageSimulator?.SimulateActionBackground(GIActions.PickUpOrInteract);
-            return;
+            return "后台按键";
         }
 
-        if (_config.UseGamepadInput && Simulation.Gamepad.TrySimulateAction(GIActions.PickUpOrInteract))
+        if (TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad
+            && Simulation.Gamepad.TrySimulateAction(GIActions.PickUpOrInteract))
         {
-            return;
+            return InputOperationModes.VirtualGamepad;
         }
 
         Simulation.SendInput.SimulateAction(GIActions.PickUpOrInteract);
+        return InputOperationModes.KeyboardMouse;
+    }
+
+    private string PressDialogueConfirm()
+    {
+        if (UseBackgroundOperation)
+        {
+            _postMessageSimulator?.KeyPressBackground(User32.VK.VK_SPACE);
+            return "后台按键:Space";
+        }
+
+        if (TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad
+            && Simulation.Gamepad.TrySimulateKey(GamepadKeyId.A))
+        {
+            return $"{InputOperationModes.VirtualGamepad}:A";
+        }
+
+        Simulation.SendInput.Keyboard.KeyPress(User32.VK.VK_SPACE);
+        return $"{InputOperationModes.KeyboardMouse}:Space";
     }
 
     private void PressMoveForward()
@@ -832,20 +842,22 @@ public partial class AutoSkipTrigger : ITaskTrigger
         PressMove(GIActions.MoveBackward, User32.VK.VK_S);
     }
 
-    private void PressMove(GIActions action, User32.VK backgroundKey)
+    private string PressMove(GIActions action, User32.VK backgroundKey)
     {
         if (UseBackgroundOperation)
         {
             _postMessageSimulator?.KeyPressBackground(backgroundKey);
-            return;
+            return "后台按键";
         }
 
-        if (_config.UseGamepadInput && Simulation.Gamepad.TrySimulateAction(action))
+        if (TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad
+            && Simulation.Gamepad.TrySimulateAction(action))
         {
-            return;
+            return InputOperationModes.VirtualGamepad;
         }
 
         Simulation.SendInput.SimulateAction(action);
+        return InputOperationModes.KeyboardMouse;
     }
 
     private bool ClickOcrRegion(Region region, string optionType = "")
@@ -1086,18 +1098,26 @@ public partial class AutoSkipTrigger : ITaskTrigger
                 return;
             }
 
-            using var triangleRegion = croppedRegion.Derive(triangleRect);
-            if (UseBackgroundOperation && !SystemControl.IsGenshinImpactActive())
+            var actionText = "点击底部三角形";
+            if (!UseBackgroundOperation && TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad)
             {
-                triangleRegion.BackgroundClick();
+                actionText = $"底部三角形触发确认键({PressDialogueConfirm()})";
             }
             else
             {
-                triangleRegion.Click();
+                using var triangleRegion = croppedRegion.Derive(triangleRect);
+                if (UseBackgroundOperation && !SystemControl.IsGenshinImpactActive())
+                {
+                    triangleRegion.BackgroundClick();
+                }
+                else
+                {
+                    triangleRegion.Click();
+                }
             }
 
             _prevCloseItemTime = DateTime.Now;
-            _logger.LogInformation("自动剧情：{Text} 面积 {Area}", "点击底部三角形", area);
+            _logger.LogInformation("自动剧情：{Text} 面积 {Area}", actionText, area);
             _prevPlayingTime = DateTime.Now; // 此时认为还在自动剧情
         });
     }

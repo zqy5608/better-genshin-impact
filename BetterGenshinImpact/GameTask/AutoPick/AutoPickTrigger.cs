@@ -6,6 +6,7 @@ using BetterGenshinImpact.Core.Script.Dependence.Model.TimerConfig;
 using BetterGenshinImpact.Core.Simulator;
 using BetterGenshinImpact.Core.Simulator.Extensions;
 using BetterGenshinImpact.GameTask.AutoPick.Assets;
+using BetterGenshinImpact.GameTask.Common;
 using BetterGenshinImpact.Helpers;
 using BetterGenshinImpact.Service;
 using BetterGenshinImpact.View.Windows;
@@ -33,6 +34,7 @@ public partial class AutoPickTrigger : ITaskTrigger
     public bool IsExclusive => false;
 
     private readonly AutoPickAssets _autoPickAssets;
+    private bool _loggedVirtualGamepadPickPromptHint;
 
     /// <summary>
     /// 拾取黑名单
@@ -69,6 +71,15 @@ public partial class AutoPickTrigger : ITaskTrigger
     {
         var config = TaskContext.Instance().Config.AutoPickConfig;
         IsEnabled = config.Enabled;
+        _loggedVirtualGamepadPickPromptHint = false;
+
+        if (IsEnabled)
+        {
+            var mode = TaskContext.Instance().Config.CommonConfig.InputOperationMode;
+            var gamepadKey = TaskContext.Instance().Config.KeyBindingsConfig.GetGamepadActionBinding(GIActions.PickUpOrInteract).ToName();
+            var pickPrompt = mode == InputOperationModes.VirtualGamepad ? $"{config.PickKey}/X" : config.PickKey;
+            _logger.LogInformation("自动拾取：已启用，操作方式={Mode}，识别按键={PickKey}，手柄绑定={GamepadKey}", mode, pickPrompt, gamepadKey);
+        }
 
         if (config.BlackListEnabled)
         {
@@ -169,10 +180,12 @@ public partial class AutoPickTrigger : ITaskTrigger
 
         var speedTimer = new SpeedTimer();
 
-        using var foundRectArea = content.CaptureRectArea.Find(_pickRo);
+        using var foundRectArea = FindPickPrompt(content);
 
         if (foundRectArea.IsEmpty())
         {
+            LogVirtualGamepadPickPromptHint();
+
             // 没有识别到F键，先判断是否有滚轮图标信息
             if (HasScrollIcon(content.CaptureRectArea))
             {
@@ -188,8 +201,7 @@ public partial class AutoPickTrigger : ITaskTrigger
 
         if (_externalConfig is { ForceInteraction: true })
         {
-            LogPick(content, "直接拾取");
-            PressPickUp();
+            LogPick(content, $"直接拾取（{PressPickUp()}）");
             return;
         }
 
@@ -205,9 +217,20 @@ public partial class AutoPickTrigger : ITaskTrigger
 
         // 识别到拾取键，开始识别物品图标
         var isExcludeIcon = false;
-        _autoPickAssets.ChatIconRo.RegionOfInterest = new Rect(
-            foundRectArea.X + (int)(config.ItemIconLeftOffset * scale), foundRectArea.Y,
-            (int)((config.ItemTextLeftOffset - config.ItemIconLeftOffset) * scale), foundRectArea.Height);
+        if (TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad)
+        {
+            var iconX = foundRectArea.X + foundRectArea.Width;
+            var iconY = Math.Max(0, foundRectArea.Y - (int)(30 * scale));
+            _autoPickAssets.ChatIconRo.RegionOfInterest = new Rect(iconX, iconY,
+                Math.Min((int)(220 * scale), content.CaptureRectArea.Width - iconX),
+                Math.Min(foundRectArea.Height + (int)(60 * scale), content.CaptureRectArea.Height - iconY));
+        }
+        else
+        {
+            _autoPickAssets.ChatIconRo.RegionOfInterest = new Rect(
+                foundRectArea.X + (int)(config.ItemIconLeftOffset * scale), foundRectArea.Y,
+                (int)((config.ItemTextLeftOffset - config.ItemIconLeftOffset) * scale), foundRectArea.Height);
+        }
         using var chatIconRa = content.CaptureRectArea.Find(_autoPickAssets.ChatIconRo);
         speedTimer.Record("识别聊天图标");
         if (!chatIconRa.IsEmpty())
@@ -236,8 +259,7 @@ public partial class AutoPickTrigger : ITaskTrigger
         if (!config.WhiteListEnabled && !config.BlackListEnabled && !isExcludeIcon)
         {
             // 没有黑白名单直接拾取
-            PressPickUp();
-            LogPick(content, "黑名单未启用，直接拾取");
+            LogPick(content, $"黑名单未启用，直接拾取（{PressPickUp()}）");
         }
 
         //if (config.FastModeEnabled && !isExcludeIcon)
@@ -333,8 +355,7 @@ public partial class AutoPickTrigger : ITaskTrigger
 
             if (config.WhiteListEnabled && _whiteList.Contains(text))
             {
-                LogPick(content, text);
-                PressPickUp();
+                LogPick(content, $"{text}（{PressPickUp()}）");
                 return;
             }
 
@@ -364,22 +385,50 @@ public partial class AutoPickTrigger : ITaskTrigger
 
             speedTimer.Record("黑名单判断");
 
-            LogPick(content, text);
-            PressPickUp();
+            LogPick(content, $"{text}（{PressPickUp()}）");
         }
 
         speedTimer.DebugPrint();
     }
 
-    private static void PressPickUp()
+    private string PressPickUp()
     {
-        if (TaskContext.Instance().Config.AutoPickConfig.UseGamepadInput
+        if (TaskContext.Instance().Config.CommonConfig.InputOperationMode == InputOperationModes.VirtualGamepad
             && Simulation.Gamepad.TrySimulateAction(GIActions.PickUpOrInteract))
+        {
+            var gamepadKey = TaskContext.Instance().Config.KeyBindingsConfig.GetGamepadActionBinding(GIActions.PickUpOrInteract).ToName();
+            return $"{InputOperationModes.VirtualGamepad}:{gamepadKey}";
+        }
+
+        Simulation.SendInput.SimulateAction(GIActions.PickUpOrInteract);
+        return InputOperationModes.KeyboardMouse;
+    }
+
+    private Region FindPickPrompt(CaptureContent content)
+    {
+        var foundRectArea = content.CaptureRectArea.Find(_pickRo);
+        if (!foundRectArea.IsEmpty()
+            || TaskContext.Instance().Config.CommonConfig.InputOperationMode != InputOperationModes.VirtualGamepad)
+        {
+            return foundRectArea;
+        }
+
+        foundRectArea.Dispose();
+        return content.CaptureRectArea.Find(_autoPickAssets.GamepadXRo);
+    }
+
+    private void LogVirtualGamepadPickPromptHint()
+    {
+        if (_loggedVirtualGamepadPickPromptHint
+            || TaskContext.Instance().Config.CommonConfig.InputOperationMode != InputOperationModes.VirtualGamepad)
         {
             return;
         }
 
-        Simulation.SendInput.SimulateAction(GIActions.PickUpOrInteract);
+        _loggedVirtualGamepadPickPromptHint = true;
+        var config = TaskContext.Instance().Config.AutoPickConfig;
+        var gamepadKey = TaskContext.Instance().Config.KeyBindingsConfig.GetGamepadActionBinding(GIActions.PickUpOrInteract).ToName();
+        _logger.LogInformation("自动拾取：等待识别拾取提示[{PickKey}/X]；当前手柄绑定为[{GamepadKey}]", config.PickKey, gamepadKey);
     }
 
     private bool DoNotPick(string text)

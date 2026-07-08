@@ -37,28 +37,42 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
         // 获取本模块的配置文件
         _config = configService.Get().KeyBindingsConfig;
 
+        RebuildKeyBindingsList();
+    }
+
+    private void RebuildKeyBindingsList()
+    {
+        KeyBindingSettingModels.Clear();
         BuildKeyBindingsList();
 
-        var list = GetAllNonDirectoryKeyBinding(KeyBindingSettingModels);
-        foreach (var keyConfig in list)
+        foreach (var model in GetAllNonDirectoryKeyBinding(KeyBindingSettingModels))
         {
-            keyConfig.PropertyChanged += (sender, e) =>
+            if (Enum.TryParse<GIActions>(model.ConfigPropertyName, out var action))
             {
-                if (sender is KeyBindingSettingModel model)
-                {
-                    // 使用反射更新配置文件
-                    if (e.PropertyName == nameof(model.KeyValue))
-                    {
-                        Debug.WriteLine($"按键绑定 \"{model.ActionName}\" 变更为 {model.KeyValue}");
+                model.GamepadValue = _config.GetGamepadActionBinding(action);
+            }
 
-                        var pi = _config.GetType().GetProperty(model.ConfigPropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                        if (pi != null && pi.CanWrite)
-                        {
-                            pi.SetValue(_config, model.KeyValue, null);
-                        }
-                    }
-                }
-            };
+            model.PropertyChanged += (_, e) => OnKeyBindingSettingChanged(model, e.PropertyName);
+        }
+    }
+
+    private void OnKeyBindingSettingChanged(KeyBindingSettingModel model, string? propertyName)
+    {
+        if (propertyName == nameof(model.KeyValue))
+        {
+            Debug.WriteLine($"按键绑定 \"{model.ActionName}\" 变更为 {model.KeyValue}");
+
+            var pi = _config.GetType().GetProperty(model.ConfigPropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            if (pi != null && pi.CanWrite)
+            {
+                pi.SetValue(_config, model.KeyValue, null);
+            }
+        }
+        else if (propertyName == nameof(model.GamepadValue)
+                 && Enum.TryParse<GIActions>(model.ConfigPropertyName, out var action))
+        {
+            Debug.WriteLine($"手柄绑定 \"{model.ActionName}\" 变更为 {model.GamepadValue}");
+            _config.SetGamepadActionBinding(action, model.GamepadValue);
         }
     }
 
@@ -523,29 +537,7 @@ public partial class KeyBindingsSettingsPageViewModel : ViewModel
             }
 
             // 重新加载按键绑定列表
-            KeyBindingSettingModels.Clear();
-            BuildKeyBindingsList();
-            var list = GetAllNonDirectoryKeyBinding(KeyBindingSettingModels);
-            foreach (var keyConfig in list)
-            {
-                keyConfig.PropertyChanged += (sender, e) =>
-                {
-                    if (sender is KeyBindingSettingModel model)
-                    {
-                        // 使用反射更新配置文件
-                        if (e.PropertyName == nameof(model.KeyValue))
-                        {
-                            Debug.WriteLine($"按键绑定 \"{model.ActionName}\" 变更为 {model.KeyValue}");
-
-                            var pi = _config.GetType().GetProperty(model.ConfigPropertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-                            if (pi != null && pi.CanWrite)
-                            {
-                                pi.SetValue(_config, model.KeyValue, null);
-                            }
-                        }
-                    }
-                };
-            }
+            RebuildKeyBindingsList();
         }
     }
     

@@ -1,7 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 using System.Windows.Input;
+using BetterGenshinImpact.Core.Simulator.Extensions;
 using Windows.Networking.PushNotifications;
 using static Vanara.PInvoke.User32;
 
@@ -19,6 +21,40 @@ public partial class KeyBindingsConfig:ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _globalKeyMappingEnabled = false;
+
+    private Dictionary<string, GamepadKeyId> _gamepadActionBindings = [];
+
+    public Dictionary<string, GamepadKeyId> GamepadActionBindings
+    {
+        get => _gamepadActionBindings;
+        set => SetProperty(ref _gamepadActionBindings, value ?? []);
+    }
+
+    public GamepadKeyId GetGamepadActionBinding(GIActions action)
+    {
+        return GamepadActionBindings.TryGetValue(action.ToString(), out var key)
+            ? key
+            : GetDefaultGamepadActionBinding(action);
+    }
+
+    public void SetGamepadActionBinding(GIActions action, GamepadKeyId key)
+    {
+        GamepadActionBindings[action.ToString()] = key;
+        OnPropertyChanged(nameof(GamepadActionBindings));
+    }
+
+    private static GamepadKeyId GetDefaultGamepadActionBinding(GIActions action)
+    {
+        return action switch
+        {
+            GIActions.MoveForward => GamepadKeyId.LeftStickUp,
+            GIActions.MoveBackward => GamepadKeyId.LeftStickDown,
+            GIActions.MoveLeft => GamepadKeyId.LeftStickLeft,
+            GIActions.MoveRight => GamepadKeyId.LeftStickRight,
+            GIActions.PickUpOrInteract => GamepadKeyId.X,
+            _ => GamepadKeyId.None,
+        };
+    }
 
     #region Actions（操作）
 

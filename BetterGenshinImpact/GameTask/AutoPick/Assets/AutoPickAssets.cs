@@ -14,6 +14,7 @@ public class AutoPickAssets : BaseAssets<AutoPickAssets>
     private readonly ILogger<AutoPickAssets> _logger = App.GetLogger<AutoPickAssets>();
 
     public RecognitionObject FRo;
+    public RecognitionObject GamepadXRo;
     public RecognitionObject ChatIconRo;
     public RecognitionObject SettingsIconRo;
     public RecognitionObject LRo;
@@ -30,6 +31,20 @@ public class AutoPickAssets : BaseAssets<AutoPickAssets>
             Name = "F",
             RecognitionType = RecognitionTypes.TemplateMatch,
             TemplateImageMat = GameTaskManager.LoadAssetImage("AutoPick", "F.png"),
+            RegionOfInterest = new Rect((int)(1090 * AssetScale),
+                (int)(330 * AssetScale),
+                (int)(60 * AssetScale),
+                (int)(420 * AssetScale)),
+            DrawOnWindow = false
+        }.InitTemplate();
+
+        GamepadXRo = new RecognitionObject
+        {
+            Name = "GamepadX",
+            RecognitionType = RecognitionTypes.TemplateMatch,
+            TemplateImageMat = GameTaskManager.LoadAssetImage("AutoPick", "GamepadX.png"),
+            UseMask = true,
+            MaskColor = Color.FromArgb(0, 255, 0),
             RegionOfInterest = new Rect((int)(1090 * AssetScale),
                 (int)(330 * AssetScale),
                 (int)(60 * AssetScale),

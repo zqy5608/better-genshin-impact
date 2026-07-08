@@ -16,38 +16,48 @@ public class RegistryGameLocator
         try
         {
             var cn = Registry.GetValue($@"HKEY_CURRENT_USER\Software\miHoYo\HYP\1_1\hk4e_cn", "GameInstallPath", null) as string;
-            if (!string.IsNullOrEmpty(cn))
+            var cnPath = FindGameExe(cn, "YuanShen.exe", "GenshinImpact.exe");
+            if (!string.IsNullOrEmpty(cnPath))
             {
-                var filePath = Path.Combine(cn, "YuanShen.exe");
-                if (File.Exists(filePath))
-                {
-                    return filePath;
-                }
+                return cnPath;
             }
 
             var global = Registry.GetValue($@"HKEY_CURRENT_USER\Software\Cognosphere\HYP\1_0\hk4e_global", "GameInstallPath", null) as string;
-            if (!string.IsNullOrEmpty(global))
+            var globalPath = FindGameExe(global, "GenshinImpact.exe", "YuanShen.exe");
+            if (!string.IsNullOrEmpty(globalPath))
             {
-                var filePath = Path.Combine(global, "GenshinImpact.exe");
-                if (File.Exists(filePath))
-                {
-                    return filePath;
-                }
+                return globalPath;
             }
 
             var bilibili = Registry.GetValue($@"HKEY_CURRENT_USER\Software\miHoYo\HYP\standalone\14_0\hk4e_cn\umfgRO5gh5\hk4e_cn", "GameInstallPath", null) as string;
-            if (!string.IsNullOrEmpty(bilibili))
+            var bilibiliPath = FindGameExe(bilibili, "YuanShen.exe", "GenshinImpact.exe");
+            if (!string.IsNullOrEmpty(bilibiliPath))
             {
-                var filePath = Path.Combine(bilibili, "YuanShen.exe");
-                if (File.Exists(filePath))
-                {
-                    return filePath;
-                }
+                return bilibiliPath;
             }
         }
         catch (Exception e)
         {
             TaskControl.Logger.LogDebug(e, "Failed to locate game path from HYP.");
+        }
+
+        return null;
+    }
+
+    private static string? FindGameExe(string? installPath, params string[] exeNames)
+    {
+        if (string.IsNullOrEmpty(installPath))
+        {
+            return null;
+        }
+
+        foreach (var exeName in exeNames)
+        {
+            var filePath = Path.Combine(installPath, exeName);
+            if (File.Exists(filePath))
+            {
+                return filePath;
+            }
         }
 
         return null;

@@ -333,7 +333,47 @@ public static partial class Bv
     public static bool IsInTalkUi(ImageRegion captureRa)
     {
         using var ra = captureRa.Find(AutoSkipAssets.Instance.DisabledUiButtonRo);
-        return ra.IsExist();
+        return ra.IsExist() || IsInGamepadTalkUi(captureRa);
+    }
+
+    public static bool IsInGamepadTalkUi(ImageRegion captureRa)
+    {
+        using var aKeyRa = captureRa.Find(CreateGamepadTalkPromptRo(ElementAssets.Instance.GamepadAKey, captureRa));
+        if (!aKeyRa.IsExist())
+        {
+            return false;
+        }
+
+        using var xKeyRa = captureRa.Find(CreateGamepadTalkPromptRo(ElementAssets.Instance.GamepadXKey, captureRa));
+        if (!xKeyRa.IsExist())
+        {
+            return false;
+        }
+
+        var aKeyCenterY = aKeyRa.Y + aKeyRa.Height / 2;
+        var xKeyCenterY = xKeyRa.Y + xKeyRa.Height / 2;
+        using var bKeyRa = captureRa.Find(CreateGamepadTalkPromptRo(ElementAssets.Instance.GamepadBKey, captureRa));
+        if (bKeyRa.IsExist())
+        {
+            var bKeyCenterY = bKeyRa.Y + bKeyRa.Height / 2;
+            if (bKeyRa.X > aKeyRa.X && Math.Abs(aKeyCenterY - bKeyCenterY) <= captureRa.Height * 0.04)
+            {
+                return false;
+            }
+        }
+
+        return xKeyRa.X < aKeyRa.X && Math.Abs(aKeyCenterY - xKeyCenterY) <= captureRa.Height * 0.04;
+    }
+
+    private static RecognitionObject CreateGamepadTalkPromptRo(RecognitionObject source, ImageRegion captureRa)
+    {
+        var ro = source.Clone();
+        ro.RegionOfInterest = new Rect(
+            (int)Math.Round(captureRa.Width * 0.72),
+            (int)Math.Round(captureRa.Height * 0.82),
+            (int)Math.Round(captureRa.Width * 0.28),
+            (int)Math.Round(captureRa.Height * 0.18));
+        return ro;
     }
 
     /// <summary>

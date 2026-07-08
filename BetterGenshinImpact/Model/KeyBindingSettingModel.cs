@@ -19,6 +19,11 @@ public partial class KeyBindingSettingModel:ObservableObject
     private KeyId _keyValue;
 
     [ObservableProperty]
+    private GamepadKeyId _gamepadValue;
+
+    public IReadOnlyList<KeyValuePair<GamepadKeyId, string>> GamepadValueOptions { get; } = GamepadKeyIdConverter.Options;
+
+    [ObservableProperty]
     private ObservableCollection<KeyBindingSettingModel> _children = [];
 
     public string ActionName { get; set; }

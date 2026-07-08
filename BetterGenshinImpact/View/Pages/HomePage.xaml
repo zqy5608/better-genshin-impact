@@ -383,7 +383,7 @@
                     <ui:TextBlock Grid.Row="0"
                                   Grid.Column="0"
                                   FontTypography="Body"
-                                  Text="原神安装位置（不支持云原神的联动启动）"
+                                  Text="原神安装位置（支持国服/国际服，不支持云原神的联动启动）"
                                   TextWrapping="Wrap" />
                     <ui:TextBlock Grid.Row="1"
                                   Grid.Column="0"
